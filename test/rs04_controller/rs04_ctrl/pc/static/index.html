@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>RS04 コントローラ</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --line:#e2e4e8; --text:#1d2330; --sub:#6b7280;
+          --green:#1a8f3c; --red:#d93025; --blue:#2563eb; --orange:#e8710a; --purple:#7c3aed; --teal:#0d9488; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.45 "Segoe UI","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 14px; background:var(--card); border-bottom:1px solid var(--line); }
+  header h1 { font-size:15px; margin:0 10px 0 0; }
+  .pill { padding:2px 10px; border-radius:999px; border:1px solid var(--line); background:#f8f9fa; white-space:nowrap; }
+  .pill.ok { border-color:#9bd3ab; background:#eaf7ee; color:#11692b; }
+  .pill.warn { border-color:#f3c68b; background:#fff5e6; color:#a35200; }
+  .pill.bad { border-color:#f2a7a1; background:#fdecea; color:#b3261e; }
+  .pill.mode { border-color:#a9c1f5; background:#eef3ff; color:#1d4ed8; }
+  .pill.rec { border-color:#f2a7a1; background:#d93025; color:#fff; display:none; }
+  main { display:grid; grid-template-columns:300px 1fr; grid-template-rows:1fr 230px; gap:10px; padding:10px; height:calc(100vh - 46px); }
+  aside { grid-row:1 / span 2; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .card h2 { font-size:12px; color:var(--sub); margin:0 0 8px; font-weight:600; }
+  label { display:block; color:var(--sub); font-size:11.5px; margin:6px 0 2px; }
+  input[type=number], input[type=text], select { width:100%; padding:4px 6px; border:1px solid var(--line); border-radius:5px; font:inherit; background:#fff; }
+  .row { display:flex; gap:6px; align-items:center; }
+  .row > * { flex:1; }
+  .unit { color:var(--sub); font-size:11px; flex:0 0 auto; }
+  button { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  button:hover { background:#f2f3f5; }
+  .big { width:100%; padding:11px; font-size:15px; font-weight:700; color:#fff; border:none; margin-top:8px; }
+  .go { background:var(--green); } .go:hover { background:#157a32; }
+  .halt { background:var(--red); } .halt:hover { background:#bb281e; }
+  .hint { font-size:11px; color:var(--sub); margin-top:6px; }
+  .vals { display:grid; grid-template-columns:auto 1fr; gap:2px 10px; }
+  .vals div:nth-child(odd) { color:var(--sub); }
+  .vals div:nth-child(even) { font-variant-numeric:tabular-nums; font-weight:600; text-align:right; }
+  .alert { display:none; background:#fdecea; border:1px solid #f2a7a1; color:#8c1d18; border-radius:8px; padding:8px 10px; font-size:12px; }
+  .tabs { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; margin-bottom:6px; }
+  .tabs button { padding:5px 0; font-size:12px; }
+  .tabs button.on { background:#1d4ed8; border-color:#1d4ed8; color:#fff; }
+  .mode-desc { font-size:11px; color:var(--sub); background:#f6f8fb; border-radius:5px; padding:5px 7px; }
+  .mp { display:none; } .mp.on { display:block; }
+  .charts { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:10px; min-height:0; }
+  .chart { display:flex; flex-direction:column; min-height:0; padding:8px 10px 4px; }
+  .chart .head { display:flex; gap:12px; align-items:center; font-size:12px; flex-wrap:wrap; }
+  .lg { display:inline-flex; align-items:center; gap:4px; color:var(--sub); }
+  .lg i { width:14px; height:3px; display:inline-block; border-radius:2px; }
+  .chart canvas { flex:1; width:100%; min-height:0; }
+  .logbox { display:flex; flex-direction:column; min-height:0; }
+  .logbar { display:flex; gap:8px; align-items:center; margin-bottom:6px; flex-wrap:wrap; }
+  .logbar .sp { flex:1; }
+  #log { flex:1; overflow-y:auto; font:11.5px/1.4 Consolas,"Cascadia Mono",monospace; background:#fbfbfc; border:1px solid var(--line); border-radius:6px; padding:4px 8px; }
+  #log .error { color:var(--red); } #log .warn { color:#a35200; } #log .ok { color:var(--green); }
+  #log .tx { color:var(--blue); } #log .raw { color:#8a8f98; }
+  .files a { display:block; font-size:11.5px; color:var(--blue); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chk { display:flex; align-items:center; gap:4px; color:var(--text); font-size:12px; margin:0; }
+  input[type=range] { width:100%; }
+  .jogind { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; margin-top:8px; }
+  .jogind div { text-align:center; padding:10px 0; border-radius:6px; background:#f2f3f5; color:#9aa0a6; font-weight:700; font-size:15px; }
+  .jogind div.on { background:#1d4ed8; color:#fff; }
+  .jogind div.stop.on { background:#6b7280; }
+  .card.jogon { border-color:#1d4ed8; box-shadow:0 0 0 2px #dbe5ff; }
+  kbd { border:1px solid #c9ccd1; border-bottom-width:2px; border-radius:4px; padding:0 5px; font:600 11px Consolas,monospace; background:#fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RS04 コントローラ</h1>
+  <span class="pill" id="pConn">未接続</span>
+  <span class="pill mode" id="pCtrl">モード -</span>
+  <span class="pill" id="pMode">状態 -</span>
+  <span class="pill" id="pV">電圧 -</span>
+  <span class="pill" id="pT">温度 -</span>
+  <span class="pill" id="pFault">故障 なし</span>
+  <span class="pill" id="pCan">CAN -</span>
+  <span class="pill rec" id="pRec">● REC</span>
+</header>
+
+<main>
+  <aside>
+    <div class="card">
+      <h2>接続</h2>
+      <div class="row"><select id="port"></select><button id="btnPorts" style="flex:0 0 auto" title="ポート一覧を更新">↻</button></div>
+      <div class="row" style="margin-top:6px">
+        <button id="btnConn">接続</button><button id="btnDisc">切断</button>
+      </div>
+      <div class="row">
+        <div><label>モーターID</label><input type="text" id="motorId" value="0x7F"></div>
+        <div><label>ホストID</label><input type="text" id="hostId" value="0xFD"></div>
+      </div>
+      <div class="row" style="margin-top:6px"><button id="btnPing">応答確認(ID取得)</button></div>
+    </div>
+
+    <div class="card" id="jogCard">
+      <h2>キー操作 (<kbd>A</kbd> 左 / <kbd>D</kbd> 右)</h2>
+      <label class="chk"><input type="checkbox" id="chkJog"> キー操作を有効にする</label>
+      <div class="row">
+        <div><label>回転数 [rpm]</label><input type="number" id="jogRpm" value="20" min="1" step="5"></div>
+        <div><label>加速度 [rpm/s]</label><input type="number" id="jogAcc" value="50" min="1" step="10"></div>
+        <div><label>電流制限 [A]</label><input type="number" id="jogCur" value="3" min="0" step="0.5"></div>
+      </div>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="chkJogRev"> 左右を反転</label>
+      <div class="jogind"><div id="jL">◀ 左</div><div id="jS" class="stop">■ 停止</div><div id="jR">右 ▶</div></div>
+      <div class="hint">押している間だけ回り、離すと設定加速度で 0rpm まで減速(停止中も保持)。両方押し・画面外クリック・通信途切れでも停止。<kbd>Esc</kbd> で出力OFF。</div>
+    </div>
+
+    <div class="card">
+      <h2>運転指令</h2>
+      <div class="tabs" id="tabs">
+        <button data-mode="speed">速度</button>
+        <button data-mode="pp">位置PP</button>
+        <button data-mode="csp">位置CSP</button>
+        <button data-mode="current">電流</button>
+        <button data-mode="mit">MIT</button>
+      </div>
+      <div class="mode-desc" id="modeDesc"></div>
+
+      <!-- 速度 -->
+      <div class="mp" data-for="speed">
+        <label>回転数 [rpm] (±<span class="maxRpm">143</span>)</label>
+        <div class="row"><input type="number" id="rpm" value="0" step="1" style="flex:0 0 80px"><input type="range" id="rpmS" min="-143" max="143" step="0.5" value="0"></div>
+        <label>加速度 [rpm/s] <span id="accRad" class="unit"></span></label>
+        <input type="number" id="acc" value="50" min="0.1" step="5">
+      </div>
+
+      <!-- 位置 (PP / CSP / MIT 共通) -->
+      <div class="mp" data-for="pp csp mit">
+        <label>目標角度 [deg] (±<span class="maxDeg">720</span>)</label>
+        <div class="row"><input type="number" id="posDeg" value="0" step="1" style="flex:0 0 80px"><input type="range" id="posS" min="-360" max="360" step="1" value="0"></div>
+        <div class="row" style="margin-top:4px">
+          <button id="btnHere">現在位置を目標にする</button>
+          <button id="btnM90" style="flex:0 0 46px">-90</button>
+          <button id="btnP90" style="flex:0 0 46px">+90</button>
+        </div>
+      </div>
+      <div class="mp" data-for="pp csp">
+        <label><span id="vmaxLabel">最大速度</span> [rpm]</label>
+        <input type="number" id="vmaxRpm" value="20" min="0.1" step="5">
+      </div>
+      <div class="mp" data-for="pp">
+        <label>加速度 [rpm/s]</label>
+        <input type="number" id="pacc" value="50" min="0.1" step="5">
+      </div>
+
+      <!-- 電流 -->
+      <div class="mp" data-for="current">
+        <label>電流 iq [A] (電流制限の範囲内)</label>
+        <div class="row"><input type="number" id="iq" value="0" step="0.05" style="flex:0 0 80px"><input type="range" id="iqS" min="-3" max="3" step="0.05" value="0"></div>
+        <label>速度監視 [rpm] (超えたら即停止)</label>
+        <input type="number" id="guardRpm" value="60" min="1" step="5">
+      </div>
+
+      <!-- MIT -->
+      <div class="mp" data-for="mit">
+        <div class="row">
+          <div><label>Kp [Nm/rad]</label><input type="number" id="kp" value="30" min="0" step="5"></div>
+          <div><label>Kd [Nm·s/rad]</label><input type="number" id="kd" value="0.5" min="0" step="0.1"></div>
+        </div>
+        <div class="row">
+          <div><label>速度FF [rpm]</label><input type="number" id="mitVel" value="0" step="1"></div>
+          <div><label>トルクFF [N·m]</label><input type="number" id="tff" value="0" step="0.1"></div>
+        </div>
+      </div>
+
+      <!-- 共通: 電流制限 -->
+      <div class="mp" data-for="speed pp csp current">
+        <label>電流制限 [A]</label>
+        <input type="number" id="cur" value="3" min="0" step="0.5">
+      </div>
+
+      <button class="big go" id="btnStart">始動</button>
+      <button class="big halt" id="btnStop">停止 <small>(Space)</small></button>
+      <div class="row" style="margin-top:8px">
+        <button id="btnEstop" title="出力OFF。モーターは空転して止まる">即停止(空転) Esc</button>
+        <button id="btnClear">故障クリア</button>
+      </div>
+      <div class="row" style="margin-top:6px"><button id="btnZero">機械ゼロ点設定</button></div>
+      <div class="hint" id="stopHint"></div>
+    </div>
+
+    <div class="alert" id="alert"></div>
+
+    <div class="card">
+      <h2>現在値</h2>
+      <div class="vals">
+        <div>指令</div><div id="vCmd">-</div>
+        <div>回転数 (型2)</div><div id="vFb">-</div>
+        <div>回転数 (mechVel)</div><div id="vMv">-</div>
+        <div>位置</div><div id="vPos">-</div>
+        <div>トルク</div><div id="vTq">-</div>
+        <div>電流 iq</div><div id="vIq">-</div>
+        <div>状態</div><div id="vMode">-</div>
+        <div>run_mode</div><div id="vRun">-</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>診断</h2>
+      <label class="chk"><input type="checkbox" id="chkGains"> 速度モード始動時に速度ゲインを書き込む</label>
+      <div class="row">
+        <div><label>spd_kp</label><input type="number" id="spdKp" value="2.0" step="0.1"></div>
+        <div><label>spd_ki</label><input type="number" id="spdKi" value="0.5" step="0.05"></div>
+      </div>
+      <button id="btnParams" style="width:100%;margin-top:8px">パラメータ確認(ログに表示)</button>
+      <div class="row" style="margin-top:6px">
+        <div><label>テスト電流 [A]</label><input type="number" id="testIq" value="0.3" step="0.1" min="-3" max="3"></div>
+        <button id="btnCurTest" style="margin-top:18px">電流モードテスト</button>
+      </div>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="chkActive"> 能動送信(型24)をON</label>
+    </div>
+
+    <div class="card">
+      <h2>CSV記録</h2>
+      <label>メモ (ファイル名に付く)</label>
+      <input type="text" id="recNote" placeholder="例: pp_90deg">
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="chkRaw"> 生CANフレームも別CSVに保存</label>
+      <button id="btnRec" style="width:100%;margin-top:6px">● 記録開始</button>
+      <div class="hint" id="recInfo">状態を 50Hz で logs/ フォルダに保存します。</div>
+      <div class="files" id="files" style="margin-top:6px"></div>
+    </div>
+  </aside>
+
+  <section class="charts">
+    <div class="card chart"><div class="head"><b>回転数 [rpm]</b><span id="lg0"></span></div><canvas id="c0"></canvas></div>
+    <div class="card chart"><div class="head"><b>位置 [deg]</b><span id="lg1"></span></div><canvas id="c1"></canvas></div>
+    <div class="card chart"><div class="head"><b>トルク [N·m] / 電流 [A]</b><span id="lg2"></span></div><canvas id="c2"></canvas></div>
+    <div class="card chart"><div class="head"><b>温度 [°C] / 電圧 [V]</b><span id="lg3"></span></div><canvas id="c3"></canvas></div>
+  </section>
+
+  <section class="card logbox">
+    <div class="logbar">
+      <b>ログ</b>
+      <label class="chk"><input type="checkbox" id="chkRawView"> 生フレーム表示</label>
+      <label class="chk"><input type="checkbox" id="chkFreeze"> グラフ一時停止</label>
+      <label class="chk">表示幅 <select id="win" style="width:auto"><option>10</option><option selected>20</option><option>30</option><option>60</option></select> 秒</label>
+      <span class="sp"></span>
+      <button id="btnCsvView">表示中グラフをCSV</button>
+      <button id="btnCopy">ログをコピー</button>
+      <button id="btnLogClr">クリア</button>
+    </div>
+    <div id="log"></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let ws = null, MAX_RPM = 143.2, MAX_DEG = 720, WINDOW = 20, buf = [], connected = false, running = false, recActive = false;
+let mode = 'speed', lastPosDeg = null;
+
+const MODE_INFO = {
+  speed:   { desc: '速度モード (run_mode=2)。回転数と加速度を指定。', stop: '停止: 設定加速度で 0rpm まで減速(有効のまま)。' },
+  pp:      { desc: '位置モードPP (run_mode=1)。最大速度・加速度の台形プロファイルで目標角度へ移動。', stop: '停止: 今の位置を目標にして保持。' },
+  csp:     { desc: '位置モードCSP (run_mode=5)。目標角度へ速度制限付きで直接追従。目標を連続で動かす用途向け。', stop: '停止: 今の位置を目標にして保持。' },
+  current: { desc: '電流モード (run_mode=3)。トルク(≒電流)を直接指定。速度制限が効かないので無負荷では小電流で。', stop: '停止: 電流を 0A にする。速度監視を超えると自動で即停止。' },
+  mit:     { desc: '運控モード MIT (run_mode=0)。トルク = Kp×(目標角-角度) + Kd×(速度FF-速度) + トルクFF。', stop: '停止: 今の位置を目標・速度FF/トルクFF=0にして保持。' },
+};
+
+// ---------- グラフ ----------
+const CHARTS = [
+  { el:'c0', lg:'lg0', minSpan:2, series:[
+      { key:'cmd', name:'指令', color:'#6b7280', dash:[5,4] },
+      { key:'fb',  name:'型2', color:'#d93025' },
+      { key:'mv',  name:'mechVel', color:'#2563eb' } ] },
+  { el:'c1', lg:'lg1', minSpan:10, series:[
+      { key:'cpos', name:'目標', color:'#6b7280', dash:[5,4] },
+      { key:'pos',  name:'位置', color:'#0d9488' } ] },
+  { el:'c2', lg:'lg2', minSpan:0.5, series:[
+      { key:'ciq', name:'電流指令', color:'#6b7280', dash:[5,4] },
+      { key:'tq',  name:'トルク', color:'#e8710a' },
+      { key:'iq',  name:'iq', color:'#7c3aed' } ] },
+  { el:'c3', lg:'lg3', minSpan:5, series:[
+      { key:'temp', name:'温度', color:'#d93025' },
+      { key:'vbus', name:'電圧', color:'#0d9488' } ] },
+];
+for (const c of CHARTS)
+  $(c.lg).innerHTML = c.series.map(s => `<span class="lg"><i style="background:${s.color}"></i>${s.name}</span>`).join(' ');
+
+function niceStep(range, n) {
+  const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+function drawChart(c) {
+  const cv = $(c.el), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  const L = 46, R = 8, T = 6, B = 18, pw = w - L - R, ph = h - T - B;
+  const now = buf.length ? buf[buf.length - 1].t : 0, t0 = now - WINDOW;
+  let i0 = buf.length; while (i0 > 0 && buf[i0 - 1].t >= t0) i0--; if (i0 > 0) i0--;
+  let lo = Infinity, hi = -Infinity;
+  for (let i = i0; i < buf.length; i++) for (const s of c.series) {
+    const v = buf[i][s.key]; if (v == null) continue; if (v < lo) lo = v; if (v > hi) hi = v;
+  }
+  if (!isFinite(lo)) { lo = -1; hi = 1; }
+  if (hi - lo < c.minSpan) { const m = (hi + lo) / 2; lo = m - c.minSpan / 2; hi = m + c.minSpan / 2; }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const X = t => L + (t - t0) / WINDOW * pw, Y = v => T + (hi - v) / (hi - lo) * ph;
+  ctx.font = '10.5px Segoe UI, sans-serif'; ctx.fillStyle = '#6b7280'; ctx.strokeStyle = '#eceef1'; ctx.lineWidth = 1;
+  const st = niceStep(hi - lo, 5);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) {
+    const y = Math.round(Y(v)) + 0.5;
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+    ctx.fillText(Math.abs(v) < st / 1e6 ? '0' : +v.toPrecision(4), L - 5, y);
+  }
+  const xs = WINDOW <= 30 ? 5 : 10;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let s = 0; s <= WINDOW; s += xs) {
+    const x = Math.round(L + pw - s / WINDOW * pw) + 0.5;
+    ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
+    ctx.fillText(s === 0 ? '0s' : `-${s}s`, x, T + ph + 3);
+  }
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+  for (const s of c.series) {
+    ctx.strokeStyle = s.color; ctx.lineWidth = 1.6; ctx.setLineDash(s.dash || []);
+    ctx.beginPath(); let pen = false;
+    for (let i = i0; i < buf.length; i++) {
+      const v = buf[i][s.key];
+      if (v == null) { pen = false; continue; }
+      const x = X(buf[i].t), y = Y(v);
+      if (pen) ctx.lineTo(x, y); else { ctx.moveTo(x, y); pen = true; }
+    }
+    ctx.stroke();
+  }
+  ctx.restore(); ctx.setLineDash([]);
+}
+function drawAll() { for (const c of CHARTS) drawChart(c); }
+window.addEventListener('resize', drawAll);
+
+// ---------- WebSocket ----------
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+function connectWS() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'tel') onTel(m);
+    else if (m.type === 'hello') onHello(m);
+    else if (m.type === 'ports') fillPorts(m.ports);
+    else if (m.type === 'files') showFiles(m.files);
+    else if (m.type === 'hold') setPos(m.pos_deg);
+  };
+  ws.onclose = () => { setPill('pConn', 'サーバー切断', 'bad'); setTimeout(connectWS, 1000); };
+}
+function onHello(m) {
+  MAX_RPM = m.max_rpm; MAX_DEG = m.max_deg;
+  document.querySelectorAll('.maxRpm').forEach(e => e.textContent = MAX_RPM.toFixed(1));
+  document.querySelectorAll('.maxDeg').forEach(e => e.textContent = MAX_DEG.toFixed(0));
+  $('rpmS').min = (-MAX_RPM).toFixed(1); $('rpmS').max = MAX_RPM.toFixed(1);
+  $('motorId').value = '0x' + m.motor_id.toString(16).toUpperCase().padStart(2, '0');
+  $('hostId').value = '0x' + m.host_id.toString(16).toUpperCase().padStart(2, '0');
+  $('chkActive').checked = m.active_report;
+  fillPorts(m.ports, m.connected_port); showFiles(m.files);
+  setMode(m.mode || 'speed');
+}
+function fillPorts(ports, sel) {
+  const cur = sel || $('port').value || localStorage.getItem('rs04port');
+  $('port').innerHTML = ports.map(p => `<option value="${p.device}">${p.device} ${p.desc ? '- ' + p.desc : ''}</option>`).join('');
+  if (cur && ports.some(p => p.device === cur)) $('port').value = cur;
+}
+function showFiles(files) {
+  $('files').innerHTML = files.slice(0, 8).map(f =>
+    `<a href="/logs/${encodeURIComponent(f.name)}" download>⬇ ${f.name} (${(f.size / 1024).toFixed(0)} kB)</a>`).join('');
+}
+function setPill(id, text, cls) { const e = $(id); e.textContent = text; e.className = 'pill' + (cls ? ' ' + cls : ''); }
+const fmt = (v, d = 2, u = '') => v == null ? '-' : v.toFixed(d) + u;
+const deg = r => r == null ? null : r * 180 / Math.PI;
+const MODE_LABEL = { speed: '速度', pp: '位置PP', csp: '位置CSP', current: '電流', mit: 'MIT' };
+
+function onTel(m) {
+  connected = m.connected; running = m.running;
+  if (m.pos != null) lastPosDeg = deg(m.pos);
+  if (!$('chkFreeze').checked) {
+    buf.push({ t: m.t, cmd: m.cmd_rpm, fb: m.rpm_fb, mv: m.rpm_mv, cpos: deg(m.cmd_pos), pos: deg(m.pos),
+               ciq: m.cmd_iq, tq: m.torque, iq: m.iq, temp: m.temp, vbus: m.vbus });
+    while (buf.length && buf[0].t < m.t - 70) buf.shift();
+  }
+  setPill('pConn', m.connected ? `接続中 ${m.port}` : '未接続', m.connected ? 'ok' : '');
+  const pc = $('pCtrl'); pc.textContent = running ? `モード ${MODE_LABEL[m.ctrl_mode]} 運転中` : `モード ${MODE_LABEL[mode]} (停止)`;
+  pc.className = 'pill' + (running ? ' mode' : '');
+  const modeTxt = !m.connected ? '状態 -' : m.stale ? '状態 応答なし' : `状態 ${m.mode_txt}`;
+  setPill('pMode', modeTxt, !m.connected ? '' : m.stale ? 'bad' : m.mode === 2 ? 'ok' : '');
+  setPill('pV', `電圧 ${fmt(m.vbus, 1, ' V')}`, m.vbus != null && m.vbus < 20 ? 'warn' : '');
+  setPill('pT', `温度 ${fmt(m.temp, 1, ' ℃')}`, m.temp != null && m.temp > 70 ? 'bad' : '');
+  setPill('pFault', m.fault_txt ? `故障 ${m.fault_txt}` : '故障 なし', m.fault_txt ? 'bad' : '');
+  const cn = m.can, canBad = cn.state === 'BUS_OFF' || cn.tec >= 128, canWarn = cn.tec >= 96;
+  setPill('pCan', `CAN ${cn.state}  TEC ${cn.tec} / 送信失敗 ${cn.enqfail}`, canBad ? 'bad' : canWarn ? 'warn' : m.connected ? 'ok' : '');
+  $('pRec').style.display = m.rec.active ? 'inline-block' : 'none';
+  $('pRec').textContent = `● REC ${m.rec.rows}行`;
+
+  let alert = '';
+  if (m.connected && canBad)
+    alert = '<b>CANにACKが返っていません。</b><br>RS04の電源、CANH/CANLの入れ替わり、GND共通化、終端抵抗(H-L間 約60Ω)、通信速度(1Mbps)を確認してください。';
+  else if (m.connected && m.stale)
+    alert = '<b>RS04から応答がありません。</b><br>モーターIDが合っているか「応答確認」で確認してください(初期値 0x7F)。';
+  $('alert').innerHTML = alert; $('alert').style.display = alert ? 'block' : 'none';
+
+  let cmdTxt = '-';
+  if (m.connected && running) {
+    if (m.ctrl_mode === 'speed') cmdTxt = fmt(m.cmd_rpm, 1, ' rpm');
+    else if (m.ctrl_mode === 'current') cmdTxt = fmt(m.cmd_iq, 2, ' A');
+    else cmdTxt = fmt(deg(m.cmd_pos), 1, '°');
+  }
+  $('vCmd').textContent = cmdTxt;
+  $('vFb').textContent = fmt(m.rpm_fb, 1, ' rpm');
+  $('vMv').textContent = fmt(m.rpm_mv, 1, ' rpm');
+  $('vPos').textContent = m.pos == null ? '-' : `${deg(m.pos).toFixed(1)}° (${m.pos.toFixed(3)} rad)`;
+  $('vTq').textContent = fmt(m.torque, 2, ' N·m');
+  $('vIq').textContent = fmt(m.iq, 2, ' A');
+  $('vMode').textContent = m.mode_txt;
+  $('vRun').textContent = m.run_mode_txt;
+
+  if (recActive !== m.rec.active) {
+    recActive = m.rec.active;
+    $('btnRec').textContent = recActive ? '■ 記録停止' : '● 記録開始';
+    if (recActive) $('recInfo').textContent = '記録中: logs/' + m.rec.name;
+  }
+  $('btnStart').textContent = running && m.ctrl_mode === mode ? '指令を反映' : `始動 (${MODE_LABEL[mode]})`;
+  if (m.logs.length) appendLogs(m.logs);
+  if (!$('chkFreeze').checked) drawAll();
+}
+function appendLogs(items) {
+  const box = $('log'), atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 10;
+  const frag = document.createDocumentFragment();
+  for (const l of items) { const d = document.createElement('div'); d.className = l.level; d.textContent = `${l.t}  ${l.text}`; frag.appendChild(d); }
+  box.appendChild(frag);
+  while (box.childElementCount > 1500) box.removeChild(box.firstChild);
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+
+// ---------- モード切替 ----------
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  document.querySelectorAll('.mp').forEach(p => p.classList.toggle('on', p.dataset.for.split(' ').includes(m)));
+  $('modeDesc').textContent = MODE_INFO[m].desc;
+  $('stopHint').textContent = MODE_INFO[m].stop + ' 「即停止」は出力OFF。ブラウザを全部閉じると自動で即停止します。モードを切り替えて「始動」すると、いったん止めてから新しいモードで始動します。';
+  $('vmaxLabel').textContent = m === 'csp' ? '速度制限' : '最大速度';
+  // 位置系に切り替えた時は、急に動かないよう目標を今の位置に合わせる
+  if (['pp', 'csp', 'mit'].includes(m) && !running && lastPosDeg != null) setPos(lastPosDeg);
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+// ---------- 指令の収集 ----------
+const num = id => +$(id).value || 0;
+function params() {
+  return { mode, rpm: num('rpm'), acc: num('acc') || 1, cur: num('cur'),
+           pos_deg: num('posDeg'), vmax_rpm: num('vmaxRpm') || 1, pacc: num('pacc') || 1,
+           iq: num('iq'), guard_rpm: num('guardRpm') || 60,
+           mit_vel_rpm: num('mitVel'), kp: num('kp'), kd: num('kd'), tff: num('tff'),
+           use_gains: $('chkGains').checked, spd_kp: num('spdKp'), spd_ki: num('spdKi') };
+}
+let updTimer = null;
+function scheduleUpdate() {
+  $('accRad').textContent = `= ${(num('acc') * Math.PI / 30).toFixed(2)} rad/s²`;
+  if (!running || updTimer) return;
+  updTimer = setTimeout(() => { updTimer = null; send({ cmd: 'update', ...params() }); }, 100);
+}
+// 数値欄とスライダーの連動
+function bindPair(numId, sliderId, lim) {
+  $(sliderId).oninput = () => { $(numId).value = $(sliderId).value; scheduleUpdate(); };
+  $(numId).oninput = () => { $(sliderId).value = $(numId).value; scheduleUpdate(); };
+  $(numId).onchange = () => { let v = Math.max(-lim(), Math.min(lim(), num(numId))); $(numId).value = v; $(sliderId).value = v; scheduleUpdate(); };
+}
+bindPair('rpm', 'rpmS', () => MAX_RPM);
+bindPair('posDeg', 'posS', () => MAX_DEG);
+bindPair('iq', 'iqS', () => num('cur'));
+['acc', 'cur', 'vmaxRpm', 'pacc', 'guardRpm', 'kp', 'kd', 'mitVel', 'tff'].forEach(id => $(id).addEventListener('input', scheduleUpdate));
+$('cur').addEventListener('input', () => { const c = Math.max(0.1, num('cur')); $('iqS').min = -c; $('iqS').max = c; });
+
+function setPos(d) {
+  d = Math.round(d * 10) / 10; $('posDeg').value = d;
+  $('posS').min = Math.min(-360, Math.floor(d)); $('posS').max = Math.max(360, Math.ceil(d)); $('posS').value = d;
+}
+$('btnHere').onclick = () => { if (lastPosDeg != null) { setPos(lastPosDeg); scheduleUpdate(); } };
+$('btnM90').onclick = () => { setPos(num('posDeg') - 90); scheduleUpdate(); };
+$('btnP90').onclick = () => { setPos(num('posDeg') + 90); scheduleUpdate(); };
+
+// ---------- ボタン ----------
+$('btnPorts').onclick = () => send({ cmd: 'ports' });
+$('btnConn').onclick = () => { localStorage.setItem('rs04port', $('port').value); sendConfig(); send({ cmd: 'connect', port: $('port').value }); };
+$('btnDisc').onclick = () => send({ cmd: 'disconnect' });
+function sendConfig() { send({ cmd: 'config', motor_id: $('motorId').value, host_id: $('hostId').value }); }
+$('motorId').onchange = sendConfig; $('hostId').onchange = sendConfig;
+$('btnPing').onclick = () => send({ cmd: 'ping' });
+$('chkActive').onchange = () => send({ cmd: 'active_report', on: $('chkActive').checked });
+$('btnStart').onclick = () => {
+  if (['pp', 'csp', 'mit'].includes(mode) && lastPosDeg != null && Math.abs(num('posDeg') - lastPosDeg) > 90 && !running)
+    if (!confirm(`目標 ${num('posDeg').toFixed(0)}° は現在位置 ${lastPosDeg.toFixed(0)}° から90°以上離れています。始動しますか？`)) return;
+  send({ cmd: 'start', ...params() });
+};
+function doStop() {
+  if (mode === 'speed') { $('rpm').value = 0; $('rpmS').value = 0; }
+  if (mode === 'current') { $('iq').value = 0; $('iqS').value = 0; }
+  if (mode === 'mit') { $('mitVel').value = 0; $('tff').value = 0; }
+  send({ cmd: 'stop' });   // 位置系は返信(hold)で目標角度欄が今の位置に更新される
+}
+function doEstop() { $('rpm').value = 0; $('rpmS').value = 0; $('iq').value = 0; $('iqS').value = 0; send({ cmd: 'estop' }); }
+$('btnStop').onclick = doStop; $('btnEstop').onclick = doEstop;
+$('btnClear').onclick = () => send({ cmd: 'clear_fault' });
+$('btnZero').onclick = () => { if (confirm('現在位置を機械ゼロ点にしますか？')) send({ cmd: 'set_zero' }); };
+$('btnParams').onclick = () => send({ cmd: 'read_params' });
+$('btnCurTest').onclick = () => send({ cmd: 'current_test', iq: num('testIq'), secs: 1.0 });
+$('chkRawView').onchange = () => send({ cmd: 'raw_view', on: $('chkRawView').checked });
+$('win').onchange = () => { WINDOW = +$('win').value; drawAll(); };
+$('btnRec').onclick = () => {
+  if (recActive) { send({ cmd: 'rec_stop' }); $('recInfo').textContent = '保存しました。下のリンクからダウンロードできます。'; }
+  else send({ cmd: 'rec_start', raw: $('chkRaw').checked, note: $('recNote').value });
+};
+$('btnLogClr').onclick = () => { $('log').innerHTML = ''; };
+$('btnCopy').onclick = async () => {
+  const text = [...$('log').children].map(d => d.textContent).join('\n');
+  try { await navigator.clipboard.writeText(text); } catch { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  $('btnCopy').textContent = 'コピーしました'; setTimeout(() => $('btnCopy').textContent = 'ログをコピー', 1200);
+};
+$('btnCsvView').onclick = () => {
+  const now = buf.length ? buf[buf.length - 1].t : 0, rows = buf.filter(r => r.t >= now - WINDOW);
+  const keys = ['t', 'cmd', 'fb', 'mv', 'cpos', 'pos', 'ciq', 'tq', 'iq', 'temp', 'vbus'];
+  const head = 'time_s,cmd_rpm,rpm_type2,rpm_mechVel,cmd_pos_deg,pos_deg,cmd_iq_A,torque_Nm,iq_A,temp_C,vbus_V';
+  const csv = '﻿' + head + '\n' + rows.map(r => keys.map(k => r[k] == null ? '' : r[k]).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `rs04_view_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.csv`; a.click();
+};
+// ---------- キー操作 (A=左 / D=右, 押している間だけ回る) ----------
+const keys = { a: false, d: false };
+let jogDir = 0, jogTimer = null;
+function jogDirNow() {
+  if (!$('chkJog').checked) return 0;
+  let d = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);     // 両方押し → 0
+  return $('chkJogRev').checked ? -d : d;
+}
+function sendJog(force) {
+  send({ cmd: 'jog', dir: jogDir, rpm: num('jogRpm'), acc: num('jogAcc') || 1, cur: num('jogCur'), force: !!force });
+}
+function updateJog(force) {
+  const d = jogDirNow();
+  if (d !== jogDir || force) {
+    jogDir = d;
+    if (d !== 0 && mode !== 'speed') setMode('speed');
+    sendJog(force);
+  }
+  // 押している間は 100ms ごとに通知 (途切れるとサーバー側で止まる)
+  if (jogDir !== 0 && !jogTimer) jogTimer = setInterval(() => sendJog(false), 100);
+  if (jogDir === 0 && jogTimer) { clearInterval(jogTimer); jogTimer = null; }
+  showJog(jogDir);
+}
+function releaseAll() { keys.a = keys.d = false; updateJog(); }
+function showJog(d) {
+  $('jL').classList.toggle('on', d === ($('chkJogRev').checked ? 1 : -1));
+  $('jR').classList.toggle('on', d === ($('chkJogRev').checked ? -1 : 1));
+  $('jS').classList.toggle('on', d === 0 && $('chkJog').checked);
+  $('jogCard').classList.toggle('jogon', $('chkJog').checked);
+}
+$('chkJog').onchange = () => { releaseAll(); showJog(0); if ($('chkJog').checked) document.activeElement.blur(); };
+$('chkJogRev').onchange = releaseAll;
+['jogRpm', 'jogAcc', 'jogCur'].forEach(id => $(id).addEventListener('change', () => { if (jogDir) updateJog(true); }));
+window.addEventListener('blur', releaseAll);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Escape') { e.preventDefault(); releaseAll(); doEstop(); return; }
+  if (e.target.type === 'text') return;
+  if (e.code === 'Space') { e.preventDefault(); releaseAll(); doStop(); return; }
+  if ((e.code === 'KeyA' || e.code === 'KeyD') && $('chkJog').checked) {
+    e.preventDefault();
+    if (e.repeat) return;                 // 押しっぱなしのキーリピートは無視
+    keys[e.code === 'KeyA' ? 'a' : 'd'] = true;
+    updateJog();
+  }
+});
+document.addEventListener('keyup', e => {
+  if (e.code === 'KeyA' || e.code === 'KeyD') {
+    keys[e.code === 'KeyA' ? 'a' : 'd'] = false;
+    updateJog();
+  }
+});
+
+setMode('speed');
+scheduleUpdate();
+connectWS();
+</script>
+</body>
+</html>
