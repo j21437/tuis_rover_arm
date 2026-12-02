@@ -17,6 +17,7 @@ import asyncio
 import csv
 import json
 import math
+import os
 import re
 import time
 import webbrowser
@@ -26,10 +27,11 @@ from pathlib import Path
 from aiohttp import WSMsgType, web
 
 import rs04
+from loadtest import LoadTest
 from transport import SerialTransport, SimTransport, list_ports
 
 BASE = Path(__file__).resolve().parent
-LOG_DIR = BASE / "logs"
+LOG_DIR = Path(os.environ.get("RS04_LOG_DIR", BASE / "logs"))   # テスト時は別フォルダに
 RPM2RADS = 2 * math.pi / 60.0
 MAX_RPM = rs04.V_MAX / RPM2RADS          # RS04: 15 rad/s ≈ 143.2 rpm
 MAX_DEG = math.degrees(rs04.P_MAX)        # ±720°
@@ -133,6 +135,7 @@ class Controller:
         self.tick = 0
         self.logs = []
         self.diag_pending = set()
+        self.lt = LoadTest(self, LOG_DIR)
         self.reset_state()
 
     def reset_state(self):
@@ -476,12 +479,24 @@ class Controller:
             if self.running and msg.get("mode", self.mode) == self.mode:
                 self.apply()
         elif c == "jog":
+            if self.lt.active:
+                return None             # 負荷試験中はキー操作を無視
             await self.jog(msg)
+        elif c == "lt_start":
+            self.lt.start(msg)
+        elif c == "lt_abort":
+            self.lt.abort()
+        elif c == "lt_clear":
+            self.lt.results.clear()
+            self.log("結果の表示をクリアしました(logs/loadtest_results.csv は残っています)")
+        elif c == "stop" and self.lt.active:
+            self.lt.abort("停止ボタン")
         elif c == "stop":
             self.jog_dir = 0
             pos_deg = self.soft_stop()
             return {"type": "hold", "pos_deg": pos_deg}
         elif c == "estop":
+            self.lt.abort("即停止")
             self.estop()
         elif c == "clear_fault":
             self.send(rs04.stop(m, h, clear_fault=True))
@@ -550,7 +565,8 @@ class Controller:
                 self.send(rs04.read_param(m, h, "iqf"), quiet=True)
                 if self.tick % 2 == 0:
                     self.send(rs04.read_param(m, h, "mechPos"), quiet=True)
-                if self.tick % 10 == 0:
+                # 負荷試験中は回生による電圧上昇を見逃さないよう 25Hz で読む
+                if self.tick % (2 if self.lt.active else 10) == 0:
                     self.send(rs04.read_param(m, h, "VBUS"), quiet=True)
                 if self.tick % 25 == 5:
                     self.send(rs04.read_param(m, h, "run_mode"), quiet=True)
@@ -581,7 +597,7 @@ class Controller:
         return {
             "type": "tel", "t": round(t, 3), "connected": self.tr is not None, "port": self.port,
             "bridge": self.bridge, "running": self.running, "ctrl_mode": self.mode, "stale": stale,
-            "jog": self.jog_dir,
+            "jog": self.jog_dir, "lt": self.lt.status(),
             "cmd_rpm": tg["rpm"] if on else (0.0 if self.tr else None),
             "cmd_pos": tg["pos"] if on else None,
             "cmd_iq": tg["iq"] if on else None,
@@ -642,7 +658,10 @@ async def ws_handler(request):
     finally:
         ctl.clients.discard(ws)
         # 安全のため: 画面が全部閉じたら止める
-        if not ctl.clients and ctl.running:
+        if not ctl.clients and ctl.lt.active:
+            # 負荷試験中は出力を切るとおもりが落ちるので、即停止せずその場で保持
+            ctl.lt.abort("ブラウザが切断されたため(その場で保持)")
+        elif not ctl.clients and ctl.running:
             ctl.estop("ブラウザが切断されたため")
     return ws
 
