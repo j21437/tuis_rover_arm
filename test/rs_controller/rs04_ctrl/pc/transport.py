@@ -76,6 +76,10 @@ class SerialTransport:
     def send_frame(self, can_id, data, ext=True):
         self.send_raw(frame_line(can_id, data, ext))
 
+    def set_load(self, grav_nm):
+        with self._lock:
+            self.grav = float(grav_nm)
+
     def close(self):
         self._run = False
         try:
@@ -100,6 +104,8 @@ class SimTransport:
         self.vel_max = 2.0
         self.acc_set = 5.0
         self.mit_cmd = (0.0, 0.0, 0.0, 0.0, 0.0)   # pos, vel, kp, kd, torque
+        self.grav = 0.0      # 重力トルク振幅 [Nm] (腕水平=位置0 で最大)
+        self.kt = 1.4        # トルク定数(模擬) [Nm/A]
         self.acc = 20.0
         self.lim = 5.0
         self.vel = 0.0
@@ -205,7 +211,7 @@ class SimTransport:
         data = struct.pack(">HHHH",
                            u16(self.pos, rs04.P_MIN, rs04.P_MAX),
                            u16(self.vel, rs04.V_MIN, rs04.V_MAX),
-                           u16(self.iq * 1.4, rs04.T_MIN, rs04.T_MAX),
+                           u16(self.iq * self.kt, rs04.T_MIN, rs04.T_MAX),
                            int(self.temp * 10))
         self._emit(can_id, data)
 
@@ -223,15 +229,20 @@ class SimTransport:
                     self.iq = max(-self.lim, min(self.lim, iq + random.gauss(0, 0.03)))
                     self.vel += dv
                 elif self.en and self.run_mode in (1, 5):
-                    # 位置: PPは vel_max/acc_set の台形、CSPは limit_spd で追従
+                    # 位置: PPは vel_max/acc_set の台形、CSPは limit_spd で追従。重力負荷あり
                     vlim = self.vel_max if self.run_mode == 1 else self.lim_spd
                     amax = self.acc_set if self.run_mode == 1 else 50.0
                     err = self.loc_ref - self.pos
                     v_target = max(-vlim, min(vlim, 4.0 * err))
-                    v_target = max(-math.sqrt(2 * amax * abs(err)), min(math.sqrt(2 * amax * abs(err)), v_target))
-                    dv = max(-amax * dt, min(amax * dt, v_target - self.vel))
-                    self.vel += dv
-                    self.iq = max(-self.lim, min(self.lim, 0.05 * dv / dt + 0.08 * self.vel + random.gauss(0, 0.02)))
+                    lim_v = math.sqrt(2 * amax * abs(err))
+                    v_target = max(-lim_v, min(lim_v, v_target))
+                    a_des = max(-amax, min(amax, (v_target - self.vel) / 0.05))
+                    J = 0.02 + self.grav / 9.81 * 0.3          # 腕+おもりの慣性(概算)
+                    tg = self.grav * math.cos(self.pos)
+                    need = J * a_des + tg + 0.3 * self.vel
+                    self.iq = max(-self.lim, min(self.lim, need / self.kt)) + random.gauss(0, 0.02)
+                    acc = (self.iq * self.kt - tg - 0.3 * self.vel) / J
+                    self.vel = max(-15.0, min(15.0, self.vel + acc * dt))
                 elif self.en and self.run_mode == 0:
                     p, v, kp, kd, tff = self.mit_cmd
                     tq = kp * (p - self.pos) + kd * (v - self.vel) + tff
@@ -243,7 +254,11 @@ class SimTransport:
                     self.vel += (self.iq * 20.0 - self.vel * 2.0) * dt
                     self.vel = max(-self.lim_spd, min(self.lim_spd, self.vel))
                 else:
-                    self.vel *= math.exp(-dt * 1.5)
+                    if self.grav:
+                        J = 0.02 + self.grav / 9.81 * 0.3
+                        self.vel += (-self.grav * math.cos(self.pos) - 2.0 * self.vel) / J * dt
+                    else:
+                        self.vel *= math.exp(-dt * 1.5)
                     self.iq = 0.0
                 self.pos += self.vel * dt
                 if self.pos > rs04.P_MAX:
@@ -258,6 +273,10 @@ class SimTransport:
             if now - last_st >= 0.2:
                 last_st = now
                 self.on_line(f"S,RUNNING,0,0,0,0,0,0,0,0,{self.rx_count},{self.tx_count}")
+
+    def set_load(self, grav_nm):
+        with self._lock:
+            self.grav = float(grav_nm)
 
     def close(self):
         self._run = False

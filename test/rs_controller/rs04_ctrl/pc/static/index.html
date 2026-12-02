@@ -16,7 +16,7 @@
   .pill.bad { border-color:#f2a7a1; background:#fdecea; color:#b3261e; }
   .pill.mode { border-color:#a9c1f5; background:#eef3ff; color:#1d4ed8; }
   .pill.rec { border-color:#f2a7a1; background:#d93025; color:#fff; display:none; }
-  main { display:grid; grid-template-columns:300px 1fr; grid-template-rows:1fr 230px; gap:10px; padding:10px; height:calc(100vh - 46px); }
+  main { display:grid; grid-template-columns:300px 1fr; grid-template-rows:1fr 250px; gap:10px; padding:10px; height:calc(100vh - 46px); }
   aside { grid-row:1 / span 2; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
   .card h2 { font-size:12px; color:var(--sub); margin:0 0 8px; font-weight:600; }
@@ -60,6 +60,24 @@
   .jogind div.on { background:#1d4ed8; color:#fff; }
   .jogind div.stop.on { background:#6b7280; }
   .card.jogon { border-color:#1d4ed8; box-shadow:0 0 0 2px #dbe5ff; }
+  .ltres { width:100%; border-collapse:collapse; font-size:11.5px; margin-top:6px; }
+  .ltres th, .ltres td { border-bottom:1px solid var(--line); padding:2px 3px; text-align:right; white-space:nowrap; }
+  .ltres th { color:var(--sub); font-weight:600; }
+  .ltres td.ok { color:var(--green); font-weight:700; } .ltres td.ng { color:var(--red); font-weight:700; }
+  .calc { font-size:11.5px; background:#f6f8fb; border-radius:5px; padding:5px 7px; margin-top:6px; line-height:1.6; }
+  .phase { font-weight:700; color:#1d4ed8; margin-top:6px; }
+  .btabs { display:inline-flex; gap:2px; margin-right:8px; }
+  .btabs button { padding:3px 10px; font-size:12px; }
+  .btabs button.on { background:#1d4ed8; border-color:#1d4ed8; color:#fff; }
+  .tblwrap { flex:1; overflow:auto; border:1px solid var(--line); border-radius:6px; }
+  .tblwrap .ltres { margin:0; }
+  .tblwrap .ltres th { position:sticky; top:0; background:#f7f7f8; padding:4px 6px; }
+  .tblwrap .ltres td { padding:3px 6px; }
+  #planTable tr.pr { cursor:pointer; } #planTable tr.pr:hover { background:#eef3ff; }
+  #planTable tr.cur { background:#dbe5ff; }
+  .ltres td.pend { color:#9aa0a6; }
+  #planTable td:nth-child(-n+2), #planTable th:nth-child(-n+2), #resTable td:nth-child(-n+3), #resTable th:nth-child(-n+3) { text-align:left; }
+  .ltp { display:none; } .ltp.on { display:block; }
   kbd { border:1px solid #c9ccd1; border-bottom-width:2px; border-radius:4px; padding:0 5px; font:600 11px Consolas,monospace; background:#fff; }
 </style>
 </head>
@@ -89,6 +107,55 @@
         <div><label>ホストID</label><input type="text" id="hostId" value="0xFD"></div>
       </div>
       <div class="row" style="margin-top:6px"><button id="btnPing">応答確認(ID取得)</button></div>
+    </div>
+
+    <div class="card" id="ltCard">
+      <h2>負荷試験 <span id="ltStepLbl" style="color:#1d4ed8"></span></h2>
+      <div class="tabs" id="ltPat" style="grid-template-columns:repeat(4,1fr)">
+        <button data-p="A">A 保持</button><button data-p="B">B 持上</button><button data-p="C">C 往復</button><button data-p="D">D 下ろし</button>
+      </div>
+      <div class="mode-desc" id="ltDesc"></div>
+      <div class="row">
+        <div><label>おもり [kg]</label><input type="number" id="ltMass" value="0" min="0" step="0.5"></div>
+        <div><label>電流制限 [A]</label><input type="number" id="ltCur" value="5" min="0" step="1"></div>
+        <button id="btnLtRec" style="flex:0 0 52px;margin-top:18px" title="理論トルクとktから推奨値を入れる">推奨</button>
+      </div>
+      <div class="row">
+        <div><label>速度 [rpm]</label><input type="number" id="ltRpm" value="5" min="0.5" step="1"></div>
+        <div><label>加速度 [rpm/s]</label><input type="number" id="ltAcc" value="20" min="1" step="5"></div>
+        <div class="ltp" data-p="A"><label>保持 [s]</label><input type="number" id="ltHold" value="3" min="0.5" step="1"></div>
+        <div class="ltp" data-p="C"><label>往復回数</label><input type="number" id="ltCycles" value="10" min="1" step="1"></div>
+      </div>
+      <details style="margin-top:6px">
+        <summary style="cursor:pointer;font-size:12px;color:var(--sub)">試験台・角度の設定</summary>
+        <div class="row">
+          <div><label>腕の長さ [m]</label><input type="number" id="ltLen" value="0.4" min="0.01" step="0.05"></div>
+          <div><label>腕の質量 [kg]</label><input type="number" id="ltArm" value="0.2" min="0" step="0.1"></div>
+          <div><label>kt [N·m/A]</label><input type="number" id="ltKt" value="1.33" min="0.1" step="0.01"></div>
+        </div>
+        <div class="row">
+          <div><label>待機角 [deg]</label><input type="number" id="ltRest" value="-60" step="5"></div>
+          <div><label>上限角 [deg]</label><input type="number" id="ltUp" value="45" step="5"></div>
+          <div><label>許容誤差 [deg]</label><input type="number" id="ltTol" value="3" min="0.5" step="0.5"></div>
+        </div>
+        <div class="row">
+          <div><label>往復 下限 [deg]</label><input type="number" id="ltLo" value="-30" step="5"></div>
+          <div><label>往復 上限 [deg]</label><input type="number" id="ltHi" value="30" step="5"></div>
+          <div><label>温度上限 [℃]</label><input type="number" id="ltTmax" value="70" min="30" step="5"></div>
+        </div>
+        <div class="row">
+          <div><label>冷却目安 [℃]</label><input type="number" id="ltCool" value="40" min="20" step="5"></div>
+          <div><label>メモ</label><input type="text" id="ltNote"></div>
+        </div>
+        <div class="hint">0°=腕が水平(ここでゼロ点設定)、+ が持ち上げ方向。設定はブラウザに保存されます。</div>
+      </details>
+      <div class="calc" id="ltCalc"></div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnLtStart" style="background:#1d4ed8;color:#fff;border-color:#1d4ed8;font-weight:700">▶ 実行</button>
+        <button id="btnLtAbort">中止 (その場で保持)</button>
+      </div>
+      <div class="phase" id="ltPhase">待機中</div>
+      <div class="hint">⚠ <kbd>Esc</kbd>(即停止)は出力OFF = <b>おもりが落ちる</b>。試験中の停止は「中止」か <kbd>Space</kbd>。計画と結果は下の「試験計画」「結果」タブ。</div>
     </div>
 
     <div class="card" id="jogCard">
@@ -229,16 +296,31 @@
 
   <section class="card logbox">
     <div class="logbar">
-      <b>ログ</b>
-      <label class="chk"><input type="checkbox" id="chkRawView"> 生フレーム表示</label>
-      <label class="chk"><input type="checkbox" id="chkFreeze"> グラフ一時停止</label>
-      <label class="chk">表示幅 <select id="win" style="width:auto"><option>10</option><option selected>20</option><option>30</option><option>60</option></select> 秒</label>
-      <span class="sp"></span>
-      <button id="btnCsvView">表示中グラフをCSV</button>
-      <button id="btnCopy">ログをコピー</button>
-      <button id="btnLogClr">クリア</button>
+      <div class="btabs" id="btabs"><button data-t="log" class="on">ログ</button><button data-t="plan">試験計画</button><button data-t="res">結果</button></div>
+      <span class="bt-log" style="display:contents">
+        <label class="chk"><input type="checkbox" id="chkRawView"> 生フレーム</label>
+        <label class="chk"><input type="checkbox" id="chkFreeze"> グラフ停止</label>
+        <label class="chk">表示幅 <select id="win" style="width:auto"><option>10</option><option selected>20</option><option>30</option><option>60</option></select> 秒</label>
+        <span class="sp"></span>
+        <button id="btnCsvView">表示中グラフをCSV</button>
+        <button id="btnCopy">ログをコピー</button>
+        <button id="btnLogClr">クリア</button>
+      </span>
+      <span class="bt-plan" style="display:none">
+        <span class="hint" style="margin:0">行をクリックで条件を読み込み(電流制限は推奨値)</span>
+        <span class="sp"></span>
+        <button id="btnNext" style="font-weight:700">次の未実施を読み込む</button>
+      </span>
+      <span class="bt-res" style="display:none">
+        <span class="sp"></span>
+        <button id="btnKt">最新のktを設定に反映</button>
+        <a href="/logs/loadtest_results.csv" download style="color:var(--blue);font-size:12px">⬇ 結果CSV</a>
+        <button id="btnLtClear">表示クリア</button>
+      </span>
     </div>
-    <div id="log"></div>
+    <div id="log" class="bp" data-t="log"></div>
+    <div class="bp tblwrap" data-t="plan" style="display:none"><table class="ltres" id="planTable"></table></div>
+    <div class="bp tblwrap" data-t="res" style="display:none"><table class="ltres" id="resTable"></table></div>
   </section>
 </main>
 
@@ -367,7 +449,9 @@ const fmt = (v, d = 2, u = '') => v == null ? '-' : v.toFixed(d) + u;
 const deg = r => r == null ? null : r * 180 / Math.PI;
 const MODE_LABEL = { speed: '速度', pp: '位置PP', csp: '位置CSP', current: '電流', mit: 'MIT' };
 
+let lastTel = null;
 function onTel(m) {
+  lastTel = m;
   connected = m.connected; running = m.running;
   if (m.pos != null) lastPosDeg = deg(m.pos);
   if (!$('chkFreeze').checked) {
@@ -416,6 +500,7 @@ function onTel(m) {
     if (recActive) $('recInfo').textContent = '記録中: logs/' + m.rec.name;
   }
   $('btnStart').textContent = running && m.ctrl_mode === mode ? '指令を反映' : `始動 (${MODE_LABEL[mode]})`;
+  if (m.lt) showLt(m.lt);
   if (m.logs.length) appendLogs(m.logs);
   if (!$('chkFreeze').checked) drawAll();
 }
@@ -562,7 +647,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Escape') { e.preventDefault(); releaseAll(); doEstop(); return; }
   if (e.target.type === 'text') return;
   if (e.code === 'Space') { e.preventDefault(); releaseAll(); doStop(); return; }
-  if ((e.code === 'KeyA' || e.code === 'KeyD') && $('chkJog').checked) {
+  if ((e.code === 'KeyA' || e.code === 'KeyD') && $('chkJog').checked && !ltActive) {
     e.preventDefault();
     if (e.repeat) return;                 // 押しっぱなしのキーリピートは無視
     keys[e.code === 'KeyA' ? 'a' : 'd'] = true;
@@ -575,6 +660,156 @@ document.addEventListener('keyup', e => {
     updateJog();
   }
 });
+
+// ---------- 負荷試験 ----------
+const G = 9.81;
+const PAT = { A: '水平で保持', B: '水平から持ち上げ', C: '往復', D: '下ろし(回生)' };
+const PAT_DESC = {
+  A: '待機角 → 0°(水平) → 保持 → 待機角。重力だけのトルクを測る。',
+  B: '待機角 → 0°で静止 → 上限角へ持ち上げ。水平から動き出す瞬間が最悪条件(ピークを記録)。',
+  C: '待機角 → 下限角↔上限角を往復 → 待機角。連続動作の温度上昇を見る。',
+  D: '待機角 → 上限角 → 待機角へ下ろす。下ろす時の回生で電源電圧がどれだけ上がるかを見る。',
+};
+// 実験シートと同じ計画
+const PLAN = [];
+for (const m of [0, 1, 2, 4, 6, 7, 10]) for (const pt of ['A', 'B']) PLAN.push({ id: `${pt}-${m}kg`, pattern: pt, mass: m, acc: m >= 10 ? 10 : 20 });
+for (const m of [4, 7]) PLAN.push({ id: `C-${m}kg`, pattern: 'C', mass: m, acc: 20 });
+for (const m of [4, 7, 10]) PLAN.push({ id: `D-${m}kg`, pattern: 'D', mass: m, acc: m >= 10 ? 10 : 20 });
+let ltPattern = 'A', ltStep = '', ltResults = [], ltActive = false;
+const LT_IDS = ['ltMass', 'ltCur', 'ltRpm', 'ltAcc', 'ltHold', 'ltCycles', 'ltLen', 'ltArm', 'ltKt', 'ltRest', 'ltUp', 'ltTol', 'ltLo', 'ltHi', 'ltTmax', 'ltCool'];
+
+function ltParams() {
+  return { pattern: ltPattern, step: ltStep, mass: num('ltMass'), cur: num('ltCur'), rpm: num('ltRpm') || 1,
+           acc: num('ltAcc') || 1, hold_s: num('ltHold') || 1, cycles: num('ltCycles') || 1,
+           arm_len: num('ltLen'), arm_mass: num('ltArm'), rest_deg: num('ltRest'), up_deg: num('ltUp'),
+           lo_deg: num('ltLo'), hi_deg: num('ltHi'), tol_deg: num('ltTol') || 3, temp_max: num('ltTmax') || 70,
+           note: $('ltNote').value };
+}
+function gTorque(p, deg) { return G * (p.mass * p.arm_len + p.arm_mass * p.arm_len / 2) * Math.cos(deg * Math.PI / 180); }
+function maxG(p, a, b) {
+  const [a0, a1] = [Math.min(a, b), Math.max(a, b)];
+  let t = Math.max(Math.abs(gTorque(p, a0)), Math.abs(gTorque(p, a1)));
+  for (let k = -4; k <= 4; k++) if (a0 <= k * 180 && k * 180 <= a1) t = Math.abs(gTorque(p, k * 180));
+  return t;
+}
+function theory(p) {
+  const ja = (p.mass * p.arm_len ** 2 + p.arm_mass * p.arm_len ** 2 / 3) * p.acc * Math.PI / 30;
+  if (p.pattern === 'A') return Math.abs(gTorque(p, 0));
+  if (p.pattern === 'B') return Math.abs(gTorque(p, 0)) + ja;
+  if (p.pattern === 'C') return maxG(p, p.lo_deg, p.hi_deg) + ja;
+  return maxG(p, p.up_deg, p.rest_deg) + ja;
+}
+const recCur = t => Math.min(90, Math.ceil(t / (num('ltKt') || 1.33) * 1.5 + 2));
+
+function setLtPattern(pt) {
+  ltPattern = pt;
+  document.querySelectorAll('#ltPat button').forEach(b => b.classList.toggle('on', b.dataset.p === pt));
+  document.querySelectorAll('.ltp').forEach(e => e.classList.toggle('on', e.dataset.p === pt));
+  $('ltDesc').textContent = PAT_DESC[pt];
+  ltCalc();
+}
+document.querySelectorAll('#ltPat button').forEach(b => b.onclick = () => { ltStep = ''; setLtPattern(b.dataset.p); });
+
+function ltCalc() {
+  const p = ltParams(), t = theory(p), need = t / (num('ltKt') || 1.33);
+  const cap = T => p.arm_len > 0 ? Math.max(0, (T / G - p.arm_mass * p.arm_len / 2) / p.arm_len) : 0;
+  const warn = t > 120 ? ' <span style="color:#d93025">ピーク120N·m超え</span>' : t > 40 ? ' <span style="color:#a35200">定格40N·m超え(短時間のみ)</span>' : '';
+  const curWarn = p.cur < need ? ` <span style="color:#d93025">電流制限 ${p.cur}A では不足の見込み</span>` : '';
+  $('ltCalc').innerHTML = `理論トルク <b>${t.toFixed(1)} N·m</b> (定格の ${(t / 40 * 100).toFixed(0)}%)${warn}` +
+    `<br>必要iq目安 <b>${need.toFixed(1)} A</b> → 推奨電流制限 ${recCur(t)} A${curWarn}` +
+    `<br>この腕で水平に持てる目安: 定格 ${cap(40).toFixed(1)} kg / ピーク ${cap(120).toFixed(1)} kg`;
+  $('ltStepLbl').textContent = ltStep ? `[${ltStep}]` : '';
+  try { const o = {}; LT_IDS.forEach(id => o[id] = $(id).value); localStorage.setItem('rs04lt', JSON.stringify(o)); } catch (e) {}
+}
+LT_IDS.forEach(id => $(id).addEventListener('input', ltCalc));
+$('btnLtRec').onclick = () => { $('ltCur').value = recCur(theory(ltParams())); ltCalc(); };
+
+function loadStep(st) {
+  ltStep = st.id; $('ltMass').value = st.mass; $('ltAcc').value = st.acc;
+  setLtPattern(st.pattern);
+  $('ltCur').value = recCur(theory(ltParams()));
+  $('ltHold').value = st.mass >= 8 ? 1.5 : 3;
+  ltCalc(); renderPlan();
+  $('ltCard').scrollIntoView({ block: 'nearest' });
+}
+function stepStatus(id) {
+  for (let i = ltResults.length - 1; i >= 0; i--) if (ltResults[i].step === id) return ltResults[i];
+  return null;
+}
+function renderPlan() {
+  $('planTable').innerHTML = '<tr><th>手順</th><th>パターン</th><th>おもり</th><th>理論トルク</th><th>推奨電流</th><th>加速度</th><th>状態</th><th>実測</th><th>最大iq</th></tr>' +
+    PLAN.map((st, i) => {
+      const p = { ...ltParams(), pattern: st.pattern, mass: st.mass, acc: st.acc }, t = theory(p), r = stepStatus(st.id);
+      const v = r ? r.verdict : '未実施', cls = !r ? 'pend' : v === '成功' ? 'ok' : 'ng';
+      return `<tr class="pr${st.id === ltStep ? ' cur' : ''}" data-i="${i}"><td>${st.id}</td><td>${st.pattern} ${PAT[st.pattern]}</td><td>${st.mass} kg</td>` +
+        `<td>${t.toFixed(1)}</td><td>${recCur(t)} A</td><td>${st.acc}</td><td class="${cls}">${v}</td>` +
+        `<td>${r && r.t_meas != null ? (+r.t_meas).toFixed(1) : '-'}</td><td>${r && r.iq_max != null ? (+r.iq_max).toFixed(1) : '-'}</td></tr>`;
+    }).join('');
+  document.querySelectorAll('#planTable tr.pr').forEach(tr => tr.onclick = () => loadStep(PLAN[+tr.dataset.i]));
+}
+$('btnNext').onclick = () => {
+  const st = PLAN.find(s => { const r = stepStatus(s.id); return !r || r.verdict !== '成功'; });
+  if (st) loadStep(st); else alert('計画の手順はすべて成功しています');
+};
+function renderResults() {
+  const f = (v, d = 1) => v == null || v === '' ? '-' : (+v).toFixed(d);
+  const rows = ltResults.slice().reverse();
+  $('resTable').innerHTML = '<tr><th>手順</th><th>日時</th><th>パターン</th><th>kg</th><th>判定</th><th>理論</th><th>実測</th><th>差</th><th>保持</th><th>ピーク</th><th>電流制限</th><th>最大iq</th><th>kt</th><th>ΔT℃</th><th>最低V</th><th>最高V</th><th>電圧上昇</th><th>備考</th></tr>' +
+    rows.map(r => {
+      const diff = r.t_meas != null && r.t_th ? ((r.t_meas - r.t_th) / r.t_th * 100).toFixed(0) + '%' : '-';
+      return `<tr><td>${r.step || ''}</td><td>${r.time}</td><td>${r.pattern}</td><td>${f(r.mass, 1)}</td>` +
+        `<td class="${r.verdict === '成功' ? 'ok' : 'ng'}">${r.verdict}</td><td>${f(r.t_th)}</td><td>${f(r.t_meas)}</td><td>${diff}</td>` +
+        `<td>${f(r.t_hold)}</td><td>${f(r.t_peak)}</td><td>${f(r.cur, 0)}</td><td>${f(r.iq_max)}</td><td>${f(r.kt, 2)}</td>` +
+        `<td>${f(r.dtemp)}</td><td>${f(r.vbus_min)}</td><td>${f(r.vbus_max)}</td><td>${f(r.vbus_rise)}</td>` +
+        `<td style="text-align:left">${(r.note || '').replace(/</g, '&lt;')}</td></tr>`;
+    }).join('');
+}
+$('btnKt').onclick = () => {
+  const r = ltResults.slice().reverse().find(x => x.pattern === 'A' && x.kt);
+  if (!r) { alert('kt はパターンA(おもり1kg以上)の成功結果から求まります'); return; }
+  $('ltKt').value = (+r.kt).toFixed(2); ltCalc(); renderPlan();
+};
+$('btnLtClear').onclick = () => send({ cmd: 'lt_clear' });
+
+$('btnLtStart').onclick = () => {
+  const p = ltParams(), t = theory(p);
+  const temp = lastTel && lastTel.temp, cool = num('ltCool') || 40;
+  if (temp != null && temp > cool && !confirm(`モーター温度 ${temp.toFixed(0)}℃ が冷却目安 ${cool}℃ より高いです。このまま実行しますか？`)) return;
+  if (p.cur < t / (num('ltKt') || 1.33) && !confirm(`電流制限 ${p.cur}A では理論トルク ${t.toFixed(1)}N·m に足りない見込みです。このまま実行しますか？`)) return;
+  if (!confirm(`${p.pattern} ${PAT[p.pattern]} / おもり ${p.mass}kg / 電流制限 ${p.cur}A で実行します。\n\n・腕が水平の位置でゼロ点設定済み\n・可動範囲に人や物がない\nを確認しましたか？`)) return;
+  releaseAll();
+  send({ cmd: 'lt_start', ...p });
+};
+$('btnLtAbort').onclick = () => send({ cmd: 'lt_abort' });
+
+function showLt(lt) {
+  ltActive = lt.active;
+  $('ltPhase').textContent = lt.active ? '▶ ' + lt.phase : lt.phase;
+  $('btnLtStart').disabled = lt.active;
+  $('ltCard').classList.toggle('jogon', lt.active);
+  const key = JSON.stringify(lt.results);
+  if (showLt.key === key) return;
+  const first = showLt.key === undefined;
+  showLt.key = key; ltResults = lt.results;
+  renderResults(); renderPlan();
+  // 実行した手順が成功したら、次の未実施を自動で選んでおく(初回表示時は除く)
+  if (!first && ltStep) { const r = stepStatus(ltStep); if (r && r.verdict === '成功') $('btnNext').onclick(); }
+}
+
+// 下のタブ
+document.querySelectorAll('#btabs button').forEach(b => b.onclick = () => {
+  const t = b.dataset.t;
+  document.querySelectorAll('#btabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.bp').forEach(e => e.style.display = e.dataset.t === t ? '' : 'none');
+  $('btabs').parentElement.querySelector('.bt-log').style.display = t === 'log' ? 'contents' : 'none';
+  $('btabs').parentElement.querySelector('.bt-plan').style.display = t === 'plan' ? 'contents' : 'none';
+  $('btabs').parentElement.querySelector('.bt-res').style.display = t === 'res' ? 'contents' : 'none';
+});
+
+// 保存した設定を復元
+try { const o = JSON.parse(localStorage.getItem('rs04lt') || '{}'); LT_IDS.forEach(id => { if (o[id] != null) $(id).value = o[id]; }); } catch (e) {}
+setLtPattern('A');
+renderPlan();
 
 setMode('speed');
 scheduleUpdate();
