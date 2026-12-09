@@ -4,7 +4,7 @@
 
 ## フォルダ構成
 
-現在の主なフォルダ構成は次のとおりです。
+現在の主なフォルダ構成です。CADデータやSTLファイルは多数あるため、以下ではフォルダと代表的なファイルを示しています。
 
 ```text
 tuis_rover_arm/
@@ -12,35 +12,53 @@ tuis_rover_arm/
 ├── Git操作.md
 ├── アーム要件一覧.md
 ├── Robot_arm_stl/
-│   ├── J2 hub clamp 1 pipe clamp (printed, goBILDA 1400 pattern).stl
-│   ├── J2 hub clamp 2 pipe clamp (printed, goBILDA 1400 pattern).stl
-│   ├── J2 hub plate Ø100 (pipe across, 2 clamps).stl
-│   ├── J3 base housing + link1 shoe (one print).stl
-│   ├── J3 shoe clamp 1 pipe clamp (printed, goBILDA 1400 pattern).stl
-│   ├── J3 shoe clamp 2 pipe clamp (printed, goBILDA 1400 pattern).stl
-│   └── 印刷済み/
-│       └── test.txt
-├── メモ/
+│   ├── 印刷済み/
+│   ├── tuis_rover_arm_prototype_v9/
+│   │   └── 印刷済み/
+│   └── tuis_rover_arm_prototype_v10/
+├── docs/
 │   ├── cycloidal_reducer_specification.md
 │   ├── memo.md
 │   ├── アーム打ち合わせ資料_1118.md
 │   ├── アーム構成たたき台_v2.md
 │   ├── アーム構成たたき台_v3.md
-│   ├── 部品リスト.md
+│   └── 部品リスト.md
+├── prototype/
+│   ├── arm_J2J3_order_package_rev6/
+│   │   ├── README.md
+│   │   ├── arm_J2J3_BOM_MISUMI_meviy.xlsx
+│   │   └── meviy_STEP/
+│   ├── arm_v12/
+│   │   ├── meviy_STEP/
+│   │   ├── J2_adapter_update_2026-12-09/
+│   │   │   ├── meviy_STEP/
+│   │   │   └── print_STL/
+│   │   └── arm_print_prototype_2026-12-09/
+│   │       └── arm_print_prototype/
+│   │           └── STL_print_orient/
+│   ├── tuis_rover_arm_prototype_v9/
+│   ├── tuis_rover_arm_prototype_v10/
+│   │   ├── GEAKB2.5-20-20-A-20N_STEP/
+│   │   └── GEAKB2.5-40-20-A-20N_STEP/
 │   └── アーム構成たたき台_v9/
-│       ├── arm_v9_geared.step
-│       ├── arm_v9_gears.png
-│       ├── arm_v9_shoulder.png
-│       ├── arm_v9_spec.md
-│       ├── arm_v9_stow.png
-│       ├── arm_v9_tasks.gif
-│       └── アーム構成たたき台_v9.md
+└── test/
+    ├── nema23_test/
+    │   └── main/
+    └── rs_controller/
+        └── rs04_ctrl/
+            ├── firmware/
+            └── pc/
+                ├── logs/
+                ├── static/
+                └── tests/
 ```
 
-- `Robot_arm_stl/`：ロボットアームのSTLデータを保存する場所です。`印刷済み/`には印刷済みデータを分類して保存します。
-- `メモ/`：会話・打ち合わせ内容、設計の検討事項、部品リストなどを記録する場所です。
-- `メモ/アーム構成たたき台_v9/`：アーム構成案 v9 に関する仕様書、画像、CADデータなどをまとめています。
-- ルート直下：リポジトリの説明、Git操作、アーム要件一覧を配置しています。
+- `Robot_arm_stl/`：3Dプリント用STLデータを、印刷済みデータやプロトタイプのバージョンごとに保存します。
+- `docs/`：設計メモ、打ち合わせ資料、部品リストなどのMarkdown資料をまとめます。
+- `prototype/`：試作機ごとのCADデータや発注用データをまとめます。`arm_v12/` には加工用データや印刷向けデータがあります。
+- `test/`：モーター・コントローラーなどの動作確認用プログラム、ファームウェア、ログを保存します。
+- ルート直下：リポジトリの説明、Git操作ガイド、アーム要件一覧を配置しています。
+- Pythonの仮想環境など、ローカルで生成される環境ファイルはリポジトリに含めません。
 
 ## はじめに
 
