@@ -1,0 +1,11 @@
+meviy 発注用 STEP一式 (2026-12-09, 肩J2 + 肘J3, 摩擦部品なし構成)
+ファイル名 / 材質 / 数量 / 主な指示
+J2_frame_L_A5052.step          A5052  1  RS04取付 10xM4 PCD106(タップ), アダプタ逃げ d42, ばね支点 d8.2
+J2_frame_R_A5052.step          A5052  1  10t, ガススプリング支点 d8.2 (8,-41)
+J2_hub_A5052.step              A5052  1  60T用 4xM5 PCD86(タップ), 6805ZZ x2 圧入穴, goBILDAクランプ 4xM4
+J2_pinion_adapter_S45C.step    S45C   1  RS04ホーン 9xM5皿 + ピン3, 20T用 4xM4 PCD32(タップ)
+link1_gas_spring_crossbar_A5052.step A5052 1  パイプd32抱き, M5x70通し穴, GSBR8A-S 取付
+J3_frame_A5052.step            A5052  1  10t, RS03取付 8xM4 PCD98(タップ), ポケットd72x2.5, goBILDA用ザグリ
+J3_hub_A5052.step              A5052  1  40T用 4xM4(タップ), 6804ZZ x2 圧入穴, クランプ用ザグリ
+J3_pinion_adapter_S45C.step    S45C   1  RS03ホーン 6xM4低頭ザグリ + ピンφ4 x3, 20T用 4xM4 PCD32(タップ)
+※ タップ・はめあい公差はmeviy上で穴ごとに指定すること。
