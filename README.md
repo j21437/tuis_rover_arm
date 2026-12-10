@@ -185,10 +185,25 @@ code .
 
 すでにリポジトリをクローンしている場合は、VS Code でリポジトリフォルダーを開きます。
 
-### URL一覧
+## 関連資料
+
+### 要件・設計
+
+- [アーム要件一覧](./アーム要件一覧.md)
+- [J1～J3設計まとめ・J2/J3発注パッケージ（rev6）](./prototype/arm_J2J3_order_package_rev6/README.md)
+- [アーム構成たたき台 v3](./docs/アーム構成たたき台_v3.md)
+- [部品リスト](./docs/部品リスト.md)
+- [サイクロイド減速機仕様](./docs/cycloidal_reducer_specification.md)
+- [アーム打ち合わせ資料（11月18日）](./docs/アーム打ち合わせ資料_1118.md)
+
+### チーム開発
+
+- [Git・GitHub操作ガイド](./Git操作.md)
+
+### プロジェクト管理・CAD
 
 - [Jira プロジェクト管理](https://tuis-trc-urc.atlassian.net/jira/software/projects/TRCURC/list?jql=project+%3D+TRCURC+ORDER+BY+cf%5B10019%5D+ASC&atlOrigin=eyJpIjoiYTkwYWJhOWUyZTM5NDY4OTgyZTYzMmRiMTk1NTMwN2IiLCJwIjoiaiJ9)
-- [fusion　アーム用プロジェクト](https://myedu39157.autodesk360.com/g/projects/202611081166885351/data/dXJuOmFkc2sud2lwcHJvZDpmcy5mb2xkZXI6Y28uakUwUlVrby1SUWl0R3QwNjR2OVdyQQ)
+- [Fusion アーム用プロジェクト](https://myedu39157.autodesk360.com/g/projects/202611081166885351/data/dXJuOmFkc2sud2lwcHJvZDpmcy5mb2xkZXI6Y28uakUwUlVrby1SUWl0R3QwNjR2OVdyQQ)
 
 
 
